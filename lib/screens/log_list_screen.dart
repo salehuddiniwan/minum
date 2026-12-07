@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../models/dummy_logs.dart';
 import '../models/water_log.dart';
+import '../services/log_storage.dart';
 import '../widgets/water_progress.dart';
 import 'log_detail_screen.dart';
 import 'log_form_screen.dart';
 
-// The Logs tab. This screen owns the list of logs: the detail and
-// form screens hand their changes back to it.
+// The Logs tab. This screen owns the list of logs and is the only screen
+// that saves it: the detail and form screens hand their changes back to it.
 class LogListScreen extends StatefulWidget {
   const LogListScreen({super.key});
 
@@ -16,10 +16,24 @@ class LogListScreen extends StatefulWidget {
 }
 
 class _LogListScreenState extends State<LogListScreen> {
-  // Still the dummy days. Step 2.2 loads the saved logs instead.
-  final List<WaterLog> _logs = [...dummyLogs];
+  final _storage = LogStorage();
+  List<WaterLog> _logs = [];
   String _query = '';
   String _filter = 'All'; // 'All', 'Goal met' or 'Below goal'
+
+  @override
+  void initState() {
+    super.initState();
+    _storage.load().then((logs) {
+      if (mounted) setState(() => _logs = logs);
+    });
+  }
+
+  // Call after every add, edit, delete and undo.
+  Future<void> _saveAll() async {
+    _logs.sort((a, b) => b.date.compareTo(a.date)); // newest day first
+    await _storage.save(_logs);
+  }
 
   // Search and filter never change _logs; they only decide what is shown.
   List<WaterLog> get _visible => _logs.where((log) {
@@ -33,14 +47,17 @@ class _LogListScreenState extends State<LogListScreen> {
     return textOk && chipOk;
   }).toList();
 
-  void _addLog() {
-    Navigator.push(
+  Future<void> _addLog() async {
+    final newLog = await Navigator.push<WaterLog>(
       context,
       MaterialPageRoute(
         builder: (_) =>
             LogFormScreen(takenDates: _logs.map((l) => l.date).toList()),
       ),
     );
+    if (newLog == null) return; // user pressed back without saving
+    setState(() => _logs.add(newLog));
+    await _saveAll();
   }
 
   void _openDetail(WaterLog log) {
@@ -64,10 +81,12 @@ class _LogListScreenState extends State<LogListScreen> {
   void _replaceLog(WaterLog edited) {
     final i = _logs.indexWhere((l) => l.id == edited.id);
     setState(() => _logs[i] = edited);
+    _saveAll();
   }
 
   void _removeLog(WaterLog log) {
     setState(() => _logs.removeWhere((l) => l.id == log.id));
+    _saveAll();
   }
 
   @override
@@ -106,7 +125,9 @@ class _LogListScreenState extends State<LogListScreen> {
             ),
           ),
           Expanded(
-            child: visible.isEmpty
+            child: _logs.isEmpty
+                ? const Center(child: Text('No logs yet. Tap + to add today.'))
+                : visible.isEmpty
                 ? const Center(child: Text('No day matches your search.'))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
