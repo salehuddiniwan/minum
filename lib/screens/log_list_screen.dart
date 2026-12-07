@@ -16,8 +16,22 @@ class LogListScreen extends StatefulWidget {
 }
 
 class _LogListScreenState extends State<LogListScreen> {
-  // Week 1: start from the dummy days. Week 2 loads the saved logs instead.
+  // Still the dummy days. Step 2.2 loads the saved logs instead.
   final List<WaterLog> _logs = [...dummyLogs];
+  String _query = '';
+  String _filter = 'All'; // 'All', 'Goal met' or 'Below goal'
+
+  // Search and filter never change _logs; they only decide what is shown.
+  List<WaterLog> get _visible => _logs.where((log) {
+    final q = _query.toLowerCase();
+    final textOk =
+        log.note.toLowerCase().contains(q) || log.dateLabel.contains(q);
+    final chipOk =
+        _filter == 'All' ||
+        (_filter == 'Goal met' && log.goalMet) ||
+        (_filter == 'Below goal' && !log.goalMet);
+    return textOk && chipOk;
+  }).toList();
 
   void _addLog() {
     Navigator.push(
@@ -58,17 +72,52 @@ class _LogListScreenState extends State<LogListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visible = _visible; // worked out once per build
     return Scaffold(
       appBar: AppBar(title: const Text('MINUM')),
       floatingActionButton: FloatingActionButton(
         onPressed: _addLog,
         child: const Icon(Icons.add),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-        itemCount: _logs.length,
-        itemBuilder: (context, i) =>
-            _LogCard(log: _logs[i], onTap: () => _openDetail(_logs[i])),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search note or date',
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final f in ['All', 'Goal met', 'Below goal'])
+                  ChoiceChip(
+                    label: Text(f),
+                    selected: _filter == f,
+                    onSelected: (_) => setState(() => _filter = f),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: visible.isEmpty
+                ? const Center(child: Text('No day matches your search.'))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+                    itemCount: visible.length,
+                    itemBuilder: (context, i) => _LogCard(
+                      log: visible[i],
+                      onTap: () => _openDetail(visible[i]),
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
