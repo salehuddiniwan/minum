@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/water_log.dart';
+import '../widgets/goal_badge.dart';
 import '../widgets/water_progress.dart';
 import 'log_form_screen.dart';
 
@@ -86,7 +87,26 @@ class _LogDetailScreenState extends State<LogDetailScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: WaterProgress(log: log, barHeight: 16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          log.dateLabel,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      GoalBadge(log: log), // E8, next to the date
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  WaterProgress(log: log, barHeight: 16),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),
