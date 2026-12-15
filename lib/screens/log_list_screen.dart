@@ -89,6 +89,27 @@ class _LogListScreenState extends State<LogListScreen> {
     _saveAll();
   }
 
+  // E4: a swiped card is deleted at once, and UNDO puts it back.
+  void _swipeDelete(WaterLog log) {
+    _removeLog(log);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Log for ${log.dateLabel} deleted'),
+          persist:
+              false, // without this, a SnackBar with an action never closes
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () {
+              setState(() => _logs.add(log)); // the same object comes back
+              _saveAll(); // re-sorts and saves
+            },
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visible = _visible; // worked out once per build
@@ -132,10 +153,24 @@ class _LogListScreenState extends State<LogListScreen> {
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
                     itemCount: visible.length,
-                    itemBuilder: (context, i) => _LogCard(
-                      log: visible[i],
-                      onTap: () => _openDetail(visible[i]),
-                    ),
+                    itemBuilder: (context, i) {
+                      final log = visible[i];
+                      return Dismissible(
+                        key: ValueKey(log.id), // which card left
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          color: Colors.red,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        onDismissed: (_) => _swipeDelete(log),
+                        child: _LogCard(
+                          log: log,
+                          onTap: () => _openDetail(log),
+                        ),
+                      );
+                    },
                   ),
           ),
         ],
