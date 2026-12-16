@@ -1,7 +1,10 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/water_log.dart';
 import '../services/log_storage.dart';
+import '../widgets/goal_badge.dart';
+import '../widgets/stats_card.dart';
 import '../widgets/water_progress.dart';
 import 'log_detail_screen.dart';
 import 'log_form_screen.dart';
@@ -122,6 +125,12 @@ class _LogListScreenState extends State<LogListScreen> {
       body: Column(
         children: [
           Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+            child: StatsCard(
+              logs: _logs,
+            ), // E3: all logs, not just the shown ones
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               decoration: const InputDecoration(
@@ -147,9 +156,15 @@ class _LogListScreenState extends State<LogListScreen> {
           ),
           Expanded(
             child: _logs.isEmpty
-                ? const Center(child: Text('No logs yet. Tap + to add today.'))
+                ? const _EmptyMessage(
+                    icon: Icons.water_drop_outlined,
+                    text: 'No logs yet. Tap + to add today.',
+                  )
                 : visible.isEmpty
-                ? const Center(child: Text('No day matches your search.'))
+                ? const _EmptyMessage(
+                    icon: Icons.search_off,
+                    text: 'No day matches your search.',
+                  )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
                     itemCount: visible.length,
@@ -199,9 +214,34 @@ class _LogCard extends StatelessWidget {
           children: [
             const SizedBox(height: 8),
             WaterProgress(log: log),
-            if (log.note.isNotEmpty) Text(log.note),
+            if (log.note.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(log.note, style: const TextStyle(color: Colors.black54)),
+            ],
           ],
         ),
+        trailing: GoalBadge(log: log), // E8
+      ),
+    );
+  }
+}
+
+// A big grey icon above a line of text, for when there is nothing to list.
+class _EmptyMessage extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _EmptyMessage({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 56, color: Colors.black26),
+          const SizedBox(height: 12),
+          Text(text, style: const TextStyle(color: Colors.black54)),
+        ],
       ),
     );
   }
