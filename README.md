@@ -22,10 +22,10 @@ flutter run
 
 | Member | Demonstrates | Link |
 |---|---|---|
-| Muhammad Adli | list, daily-goal progress bar (twist), search + filter, empty state | <youtube link> |
+| Muhammad Adli | list, daily-goal progress bar (twist), search + filter, empty state | https://www.youtube.com/watch?v=VEKcsL90u_A |
 | Rusyaidi | add form + validation, E8 goal badge | <youtube link> |
 | Muhamad Imran Husaini | detail, edit, delete with confirm, E4 swipe + Undo, About | <youtube link> |
-| Mohammad Salehuddin | bottom navigation, E3 stats card, restart: data still there | <youtube link> |
+| Mohammad Salehuddin | bottom navigation, E3 stats card, restart: data still there | https://www.youtube.com/watch?v=tGr5JCi0qgU |
 
 ## Features checklist
 
